@@ -54,8 +54,9 @@ export function createConsentController({loadSdk, options, privacyBlocked = () =
 
 function mountVisitAnalytics() {
   const config = document.querySelector('script[data-click-caesar-site]');
-  if (!config || location.origin !== config.dataset.clickCaesarOrigin || !/^cc_[a-f0-9]{36}$/.test(config.dataset.clickCaesarSite || '')) return;
-  const privacyBlocked = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+  if (!config || !/^cc_[a-f0-9]{36}$/.test(config.dataset.clickCaesarSite || '')) return;
+  const connectedOrigin = location.origin === config.dataset.clickCaesarOrigin;
+  const privacyBlocked = () => !connectedOrigin || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   const key = 'click_caesar_visit_consent_v1';
   let choice = null, loaded;
   try { choice = localStorage.getItem(key); } catch {}
@@ -67,6 +68,15 @@ function mountVisitAnalytics() {
   style.textContent = '.cc-visit{margin:12px auto;padding:12px 16px;max-width:1180px;border:1px solid #c8c8c8;background:#fff;color:#171717;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box}.cc-visit p{margin:0 0 8px}.cc-visit a{color:#174a85;text-decoration:underline}.cc-visit button{font:inherit;padding:8px 12px;border:1px solid #555;border-radius:4px;background:#f5f5f5;color:#171717;cursor:pointer}.cc-visit button:disabled{opacity:.6;cursor:default}.cc-visit-status{margin:8px 0 0!important}.cc-enquiry-choice{display:grid;gap:8px;grid-column:1/-1;margin:12px 0;padding:12px;border:1px solid #aaa;background:#fff;color:#171717;font:14px/1.5 system-ui,sans-serif}.cc-enquiry-choice label{display:flex;align-items:flex-start;gap:8px}.cc-enquiry-choice input{width:auto!important;min-height:0!important;flex:0 0 auto;margin-top:4px}.cc-enquiry-choice p{margin:0;font-size:13px}';
   document.head.append(style);
   (document.querySelector('main') || document.body).prepend(panel);
+  const header = document.querySelector('header.site-header');
+  function updateOffset() {
+    const floating = header && ['absolute','fixed'].includes(getComputedStyle(header).position);
+    panel.style.marginTop = (floating ? Math.ceil(header.getBoundingClientRect().height) + 12 : 12) + 'px';
+  }
+  updateOffset();
+  window.addEventListener('resize', updateOffset, {passive: true});
+  if (header && typeof ResizeObserver !== 'undefined') new ResizeObserver(updateOffset).observe(header);
+  style.textContent += '.cc-visit,.cc-visit *,.cc-enquiry-choice,.cc-enquiry-choice *{text-shadow:none!important;-webkit-text-stroke:0!important;color:#171717!important}.cc-visit a{color:#174a85!important}.cc-visit{position:relative;z-index:2}';
   const allow = panel.querySelector('[data-cc-allow]');
   const deny = panel.querySelector('[data-cc-deny]');
   const status = panel.querySelector('[role="status"]');
@@ -97,7 +107,7 @@ function mountVisitAnalytics() {
     onState(state) {
       allow.disabled = state === 'loading' || state === 'received' || privacyBlocked();
       deny.textContent = state === 'received' || state === 'loading' ? 'Turn off visit analytics' : 'Decline visit analytics';
-      status.textContent = privacyBlocked() ? 'Your browser privacy preference keeps visit analytics off.' : state === 'loading' ? 'Starting optional visit analytics...' : state === 'received' ? 'A website visit was received. This does not confirm a Google Ads block.' : state === 'unavailable' ? 'Visit analytics is unavailable. Your contact options still work.' : 'Visit analytics is off.';
+      status.textContent = !connectedOrigin ? 'Visit analytics is disabled on this preview.' : privacyBlocked() ? 'Your browser privacy preference keeps visit analytics off.' : state === 'loading' ? 'Starting optional visit analytics...' : state === 'received' ? 'A website visit was received. This does not confirm a Google Ads block.' : state === 'unavailable' ? 'Visit analytics is unavailable. Your contact options still work.' : 'Visit analytics is off.';
       syncEnquiry();
     }
   });
