@@ -77,3 +77,8 @@ execFileSync(process.execPath,['scripts/verify-static.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/inject-gtm.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/fix-service-loop.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/optimize-performance.mjs'],{stdio:'inherit'});
+
+// Verify the optional integration before changing the generated website.
+execFileSync(process.execPath,['--test','tests/contact-performance.test.mjs','tests/click-caesar.test.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['scripts/install-click-caesar.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['scripts/verify-static.mjs'],{stdio:'inherit'});
