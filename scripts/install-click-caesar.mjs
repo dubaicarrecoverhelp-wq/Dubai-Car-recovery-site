@@ -26,6 +26,8 @@ export function installClickCaesar(root = 'dist', config = PUBLIC_SITE_CONFIG) {
       if (entry.isDirectory()) { visit(file); continue; }
       if (!entry.name.endsWith('.html')) continue;
       let html = fs.readFileSync(file, 'utf8');
+      // Google ownership files are proof assets, not visitor-facing HTML pages.
+      if (/^google[0-9a-f]+\.html$/i.test(entry.name) && html.trim() === 'google-site-verification: ' + entry.name) continue;
       html = html.replace(/<script\b[^>]*\bdata-click-caesar-site="[^"]*"[^>]*><\/script>\s*/gi, '');
       if (!/<\/body>/i.test(html)) throw Error('A generated page has no body: ' + path.relative(directory,file));
       if (path.relative(directory,file).split(path.sep).join('/') === 'privacy/index.html') {
