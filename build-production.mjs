@@ -84,25 +84,3 @@ execFileSync(process.execPath,['scripts/optimize-performance.mjs'],{stdio:'inher
 execFileSync(process.execPath,['--test','tests/contact-performance.test.mjs','tests/click-caesar.test.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/install-click-caesar.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/verify-static.mjs'],{stdio:'inherit'});
-
-// Temporary preview-only maintenance of the public lockfile. Removed before release.
-if(process.env.VERCEL_ENV==='preview'){
-  const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
-  manifest.overrides={...(manifest.overrides||{}),zod:'4.6.6'};
-  fs.writeFileSync('package.json',JSON.stringify(manifest,null,2)+'\n');
- function dependencyAudit(){
-  let output='';
-  try{output=execFileSync('npm',['audit','--omit=dev','--json'],{encoding:'utf8',timeout:30000,stdio:['ignore','pipe','pipe']});}
-  catch(error){output=String(error.stdout||'');}
-  try{return JSON.parse(output);}catch{return {error:'Registry audit response unavailable'};}
- }
- const before=dependencyAudit();
- let fixStatus=0;
- try{execFileSync('npm',['audit','fix','--package-lock-only','--ignore-scripts','--omit=dev'],{encoding:'utf8',timeout:60000,stdio:['ignore','pipe','pipe']});}
- catch(error){fixStatus=error.status||'unavailable';}
- const after=dependencyAudit();
- const maintenance={before,after,fixStatus,packageJson:JSON.parse(fs.readFileSync('package.json','utf8')),packageLock:JSON.parse(fs.readFileSync('package-lock.json','utf8'))};
- const content=JSON.stringify(maintenance,null,2).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
- fs.writeFileSync(path.join('dist','click-caesar-dependency-maintenance.html'),'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Public dependency maintenance</title></head><body><h1>Public dependency maintenance</h1><p>This preview-only diagnostic contains public package metadata. It does not test a production repair until the resulting lockfile is committed and installed normally.</p><pre id="maintenance-result">'+content+'</pre></body></html>');
- console.log('Public dependency maintenance artifact prepared. Before: '+JSON.stringify(before.metadata?.vulnerabilities||before.error)+'; repaired lock: '+JSON.stringify(after.metadata?.vulnerabilities||after.error));
-}
