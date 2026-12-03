@@ -87,6 +87,9 @@ execFileSync(process.execPath,['scripts/verify-static.mjs'],{stdio:'inherit'});
 
 // Temporary preview-only maintenance of the public lockfile. Removed before release.
 if(process.env.VERCEL_ENV==='preview'){
+  const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
+  manifest.overrides={...(manifest.overrides||{}),zod:'4.6.6'};
+  fs.writeFileSync('package.json',JSON.stringify(manifest,null,2)+'\n');
  function dependencyAudit(){
   let output='';
   try{output=execFileSync('npm',['audit','--omit=dev','--json'],{encoding:'utf8',timeout:30000,stdio:['ignore','pipe','pipe']});}
