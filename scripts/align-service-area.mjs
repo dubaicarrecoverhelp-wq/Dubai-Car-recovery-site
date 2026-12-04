@@ -25,6 +25,11 @@ const replacements = [
   ['Dubai Marina, Al Quoz, Business Bay', 'Dubai Marina, Business Bay'],
   ['Our local area', 'Service area'],
   ['Al Quoz Industrial Area, Dubai, United Arab Emirates', 'Dubai, United Arab Emirates'],
+  // Service area is Dubai only: drop wording that implies travel to other emirates.
+  [" For cross-emirate vehicle movement, ask whether the route and receiving arrangements are within the provider's confirmed scope.", ''],
+  [" For cross-emirate vehicle movement, ask whether the route and receiving arrangements are within the provider&#x27;s confirmed scope.", ''],
+  ['Its page describes workshop transfers and movement within Dubai or between emirates.', 'Its page describes workshop transfers and bike transport.'],
+  [' If the route crosses emirates, ask specifically whether the complete journey and receiving arrangements can be accommodated.', ''],
 ];
 
 let changed = 0;
