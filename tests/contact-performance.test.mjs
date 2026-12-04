@@ -101,6 +101,37 @@ test('new campaign tracking still requires consent and respects privacy signals'
  }
 });
 
+test('preview diagnostics compare identifiers without logging their values or sending requests', () => {
+ let observe;
+ const logs = [];
+ const context = {
+  URL, URLSearchParams, location: {search: '?dcr_test=1'}, window: {},
+  sessionStorage: {getItem: () => '1', setItem() {}},
+  PerformanceObserver: class {constructor(callback) {observe = callback;} observe() {}},
+  console: {info(label, value) {logs.push(JSON.parse(value));}},
+  fetch() {assert.fail('Diagnostics must not send requests');}
+ };
+ vm.runInNewContext(fs.readFileSync('scripts/contact-events-preview.js', 'utf8'), context);
+ const collect = (client, session) => ({name: 'https://www.google-analytics.com/g/collect?' + new URLSearchParams({
+  en: 'dcr_whatsapp_open', tid: 'G-782LNJF9CB', cid: client, sid: session,
+  _dbg: '1', gcs: 'G101', gcd: 'test-consent-signal', dl: 'https://www.dubaicarrecovery.site/'
+ }), responseStatus: 204});
+ observe({getEntries: () => [collect('private-client-one', 'private-session-one'), collect('private-client-one', 'private-session-one'), collect('private-client-two', 'private-session-two')]});
+ assert.deepEqual(logs.map(row => [row.sameClientAsFirst, row.sameSessionAsFirst]), [[true, true], [true, true], [false, false]]);
+ assert.equal(logs[0].endpoint, 'https://www.google-analytics.com/g/collect');
+ assert.equal(logs[0]._dbg, '1');
+ assert.equal(logs[0].gcs, 'G101');
+ assert.equal(logs[0].gcd, 'test-consent-signal');
+ assert(!/private-client|private-session/.test(JSON.stringify(logs)));
+});
+
+test('preview diagnostics remain inactive without the preview test choice', () => {
+ vm.runInNewContext(fs.readFileSync('scripts/contact-events-preview.js', 'utf8'), {
+  URLSearchParams, location: {search: ''}, window: {}, sessionStorage: {getItem: () => null},
+  PerformanceObserver: class {constructor() {assert.fail('Inactive diagnostics must not observe or log');}}
+ });
+});
+
 function locationUI(accuracy, inForm = false) {
  const result = {links: [], assigned: [], messages: []};
  const context = {
