@@ -79,6 +79,7 @@ execFileSync(process.execPath,['scripts/always-on-contact-bar.mjs'],{stdio:'inhe
 execFileSync(process.execPath,['scripts/inject-gtm.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/fix-service-loop.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/service-card-images.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['scripts/fix-booking-links-and-terms.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/optimize-performance.mjs'],{stdio:'inherit'});
 
 execFileSync(process.execPath,['--test','tests/contact-performance.test.mjs'],{stdio:'inherit'});
