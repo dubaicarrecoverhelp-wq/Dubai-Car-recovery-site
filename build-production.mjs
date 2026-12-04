@@ -74,6 +74,7 @@ execFileSync(process.execPath,['scripts/retire-fuel-service.mjs'],{stdio:'inheri
 execFileSync(process.execPath,['scripts/improve-homepage-call-path.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/defer-header-motion.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/verify-static.mjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['scripts/add-dubai-areas.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/inject-gtm.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/fix-service-loop.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/optimize-performance.mjs'],{stdio:'inherit'});
