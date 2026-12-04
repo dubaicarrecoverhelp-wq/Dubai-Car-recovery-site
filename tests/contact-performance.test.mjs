@@ -43,10 +43,62 @@ test('consented campaign analytics never delays ordinary WhatsApp navigation', (
   window: {dataLayer}, document: {head: {append() {}}, createElement() {return {};}, addEventListener(type, handler) {listeners[type] = handler;}, querySelector() {return null;}},
   setTimeout() {assert.fail('Contact navigation must not wait on a timer');}
  };
- vm.runInNewContext(fs.readFileSync('scripts/contact-events.js', 'utf8').replace('__DCR_CONTACT_CAMPAIGN_IDS__', '["24440969896"]'), context);
+ vm.runInNewContext(fs.readFileSync('scripts/contact-events.js', 'utf8')
+  .replace('__DCR_CONTACT_CAMPAIGN_IDS__', '["24440969896"]')
+  .replace('__DCR_CONTACT_MEASUREMENT_ID__', '"G-TESTONLY"'), context);
  const anchor = new context.Element();anchor.protocol = 'https:';anchor.hostname = 'wa.me';anchor.pathname = '/971501263137';anchor.classList = {contains: () => false};anchor.closest = () => anchor;
  listeners.click({target: anchor, defaultPrevented: false, preventDefault() {assert.fail('WhatsApp should use its native link');}});
  assert(dataLayer.some(row => row[0] === 'event' && row[1] === 'dcr_whatsapp_open'));
+});
+
+function builtContactAnalytics(campaign, choice = 'allow', privacy = {}) {
+ const scripts = [...fs.readFileSync('dist/index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ const source = scripts.find(match => match[1].includes('const consentKey ='))?.[1];
+ assert(source, 'Built homepage must contain contact analytics');
+ const listeners = {}, dataLayer = [], loaded = [];
+ const context = {
+  URLSearchParams, Date, Element: class {}, navigator: privacy,
+  location: {search: campaign ? '?dcr_campaign=' + campaign : '', pathname: '/'},
+  sessionStorage: {getItem(key) {return key === 'dcr_contact_analytics_choice' ? choice : null;}, setItem() {}, removeItem() {}},
+  window: {dataLayer},
+  document: {head: {append(script) {loaded.push(script.src);}}, createElement() {return {};}, addEventListener(type, handler) {listeners[type] = handler;}, querySelector() {return null;}}
+ };
+ vm.runInNewContext(source, context);
+ function click(href) {
+  const url = new URL(href), anchor = new context.Element();
+  Object.assign(anchor, {protocol: url.protocol, hostname: url.hostname, pathname: url.pathname, classList: {contains: () => false}, closest: () => anchor});
+  listeners.click?.({target: anchor, defaultPrevented: false, preventDefault() {assert.fail('Contact navigation must remain native');}});
+ }
+ click('tel:+971501263137');
+ click('https://wa.me/971501263137');
+ listeners['dcr:booking-whatsapp-open']?.({preventDefault() {assert.fail('Booking handoff must remain native');}});
+ return {dataLayer, loaded, events: dataLayer.filter(row => row[0] === 'event')};
+}
+
+test('built tracking accepts the new campaign and preserves existing campaign events', () => {
+ for (const campaign of ['24440969896', '24460132745', '24597194309']) {
+  const result = builtContactAnalytics(campaign);
+  assert.deepEqual(result.events.map(row => row[1]), ['dcr_telephone_tap', 'dcr_whatsapp_open', 'dcr_booking_whatsapp_handoff'], campaign);
+  const measurementId = result.dataLayer.find(row => row[0] === 'config')?.[1];
+  assert.equal(measurementId, 'G-782LNJF9CB');
+  assert.deepEqual(result.loaded, ['https://www.googletagmanager.com/gtag/js?id=' + measurementId]);
+  for (const event of result.events) {
+   assert.equal(event[2].send_to, measurementId);
+   assert.equal(event[2].dcr_campaign_id, campaign);
+  }
+ }
+});
+
+test('new campaign tracking still requires consent and respects privacy signals', () => {
+ for (const [campaign, choice, privacy] of [
+  ['24597194309', null, {}], ['24597194309', 'deny', {}],
+  ['24597194309', 'allow', {doNotTrack: '1'}], ['24597194309', 'allow', {globalPrivacyControl: true}],
+  ['unknown', 'allow', {}], [null, 'allow', {}]
+ ]) {
+  const result = builtContactAnalytics(campaign, choice, privacy);
+  assert.equal(result.events.length, 0);
+  assert.equal(result.loaded.length, 0);
+ }
 });
 
 function locationUI(accuracy, inForm = false) {

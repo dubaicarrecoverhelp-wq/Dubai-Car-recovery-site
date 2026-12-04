@@ -1,4 +1,4 @@
-// Injects the Google Tag Manager container (GTM-PK92F5J6) into every built HTML page.
+// Injects the Google Tag Manager container (GTM-KSXQXXVM) into every built HTML page.
 // Runs after all other build steps. Idempotent: pages that already contain the
 // container id are left untouched. Keeps the pre-compressed .gz copies in sync.
 import fs from 'node:fs';
@@ -6,12 +6,14 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { createHash } from 'node:crypto';
 
-const ID = 'GTM-PK92F5J6';
-const CONTACT_CAMPAIGNS = JSON.stringify(['24440969896', '24460132745']);
+const ID = 'GTM-KSXQXXVM';
+const MEASUREMENT_ID = 'G-782LNJF9CB';
+const CONTACT_CAMPAIGNS = JSON.stringify(['24440969896', '24460132745', '24597194309']);
 const HEAD = `<!-- Google Tag Manager --><script>(function(w,d,s,l,i){const campaigns=${CONTACT_CAMPAIGNS};const campaign=new URLSearchParams(location.search).get('dcr_campaign');if(campaigns.includes(campaign))return;try{if(campaign===null&&campaigns.includes(sessionStorage.getItem('dcr_ads_campaign')))return;}catch{}w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${ID}');</script><!-- End Google Tag Manager -->`;
 const BODY = `<!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->`;
 const CONTACT_EVENTS = fs.readFileSync(new URL('./contact-events.js', import.meta.url), 'utf8')
-  .replace('__DCR_CONTACT_CAMPAIGN_IDS__', CONTACT_CAMPAIGNS);
+  .replace('__DCR_CONTACT_CAMPAIGN_IDS__', CONTACT_CAMPAIGNS)
+  .replace('__DCR_CONTACT_MEASUREMENT_ID__', JSON.stringify(MEASUREMENT_ID));
 const PREVIEW_TEST = process.env.VERCEL_ENV === 'preview' ? `<script>${fs.readFileSync(new URL('./contact-events-preview.js', import.meta.url), 'utf8')}</script>` : '';
 const BOOKING_HANDOFF = ' location.assign(url);';
 const BOOKING_EVENT = " if (document.dispatchEvent(new CustomEvent('dcr:booking-whatsapp-open', {cancelable: true, detail: {continueHandoff: () => location.assign(url)}}))) location.assign(url);";

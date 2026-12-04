@@ -20,7 +20,7 @@
   const privacySignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   if (privacySignal) choice = 'deny';
   const canMeasure = () => Boolean(campaignId) && choice === 'allow' && !privacySignal;
-  const measurementId = 'G-LD89L3NJHQ';
+  const measurementId = __DCR_CONTACT_MEASUREMENT_ID__;
   const publicHome = 'https://www.dubaicarrecovery.site/';
   let tagLoaded = false;
   let bookingRecorded = false;
